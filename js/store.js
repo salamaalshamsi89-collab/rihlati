@@ -65,7 +65,7 @@
   const Cloud = {
     mode: "cloud",
     async init() {
-      if (!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+      if (!window.supabase) await loadScript("vendor/supabase-2.120.0.js");
       sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
       const { data } = await sb.auth.getSession();
       user = data.session ? data.session.user : null;

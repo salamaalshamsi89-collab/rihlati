@@ -4,13 +4,11 @@
 -- Make يستدعي هذه الدوال بالمفتاح العام + رمز سري (token)، دون مفتاح service_role
 -- =====================================================================
 
-create extension if not exists pgcrypto;
-
 -- رمز سري واحد يربط Make بحسابك. لا يُقرأ من التطبيق أو الـ API إطلاقاً.
 create table if not exists public.automation (
   id       int primary key default 1 check (id = 1),
   user_id  uuid not null references auth.users(id) on delete cascade,
-  token    text not null default encode(gen_random_bytes(24), 'hex'),
+  token    text not null default (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
   created_at timestamptz not null default now()
 );
 alter table public.automation enable row level security;
@@ -162,3 +160,7 @@ end $$;
 revoke all on function public.weekly_report(text, boolean, date), public.daily_reminders(text, date), public._user_by_token(text) from public;
 grant execute on function public.weekly_report(text, boolean, date), public.daily_reminders(text, date) to anon, authenticated;
 grant execute on function public._habits() to anon, authenticated;
+
+-- إنشاء الرمز السري لحسابك (مرة واحدة) ثم عرضه — انسخه إلى Make فقط
+insert into public.automation (user_id) select id from auth.users order by created_at limit 1 on conflict (id) do nothing;
+select token as "الرمز السري — انسخه إلى Make" from public.automation;

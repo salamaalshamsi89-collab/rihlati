@@ -445,11 +445,25 @@
 
   async function boot() {
     $("#mode-badge").textContent = Store.mode === "local" ? "الوضع المحلي" : "متصل بالسحابة";
+    let step = "تحميل مكتبة قاعدة البيانات";
     try {
       const u = await Store.init();
       if (!u) { renderLogin(); return; }
+      step = "قراءة الإعدادات من قاعدة البيانات";
       settings = await Store.getSettings();
-    } catch (e) { view.innerHTML = `<div class="card error">تعذّر الاتصال: ${esc(e.message)}</div>`; return; }
+    } catch (e) {
+      console.error(e);
+      const m = String(e && e.message || e);
+      let hint = "";
+      if (/does not exist|Could not find the table|schema cache/i.test(m)) hint = "الجداول غير موجودة: شغّل ملف supabase/schema.sql في SQL Editor.";
+      else if (/Invalid API key|apikey|JWT/i.test(m)) hint = "المفتاح العام غير صحيح في js/config.js.";
+      else if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) hint = "تعذّر الوصول إلى خادم Supabase: تحقق من الإنترنت أو من رابط المشروع.";
+      else if (/permission denied|row-level security/i.test(m)) hint = "صلاحيات الجداول غير مكتملة: أعد تشغيل schema.sql.";
+      view.innerHTML = `<div class="card error"><h2>تعذّر الاتصال</h2><p>الخطوة: ${esc(step)}</p><p>${esc(hint)}</p><p class="muted" dir="ltr">${esc(m)}</p>
+        <div class="actions wrap"><button class="btn" onclick="location.reload()">إعادة المحاولة</button><button class="btn" id="boot-logout">تسجيل الخروج</button></div></div>`;
+      const lo = document.getElementById("boot-logout"); if (lo) lo.onclick = async () => { try { await Store.signOut(); } catch (x) {} localStorage.clear(); location.reload(); };
+      return;
+    }
     window.addEventListener("hashchange", route);
     route();
     Notify.registerSW();

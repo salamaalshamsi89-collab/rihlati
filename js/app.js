@@ -47,6 +47,8 @@
     const day = state.day;
     view.innerHTML = `<div class="loading">جارٍ التحميل…</div>`;
     state.dayEntries = await Store.listEntries({ from: day, to: day });
+    const showQada = !(settings.hidden_habits || []).includes("qada");
+    state.qadaBase = showQada ? (await Store.listEntries({})).filter(e => e.category === "qada" && e.done && e.entry_date !== day).length : 0;
     const habits = visibleHabits();
     const get = k => state.dayEntries.find(e => e.category === k);
     const done = habits.filter(h => isEntryAchieved(get(h.key))).length;
@@ -66,6 +68,7 @@
         <div class="ring" style="--p:${pct}"><span>${pct}٪</span></div>
         <div><h2>إنجاز اليوم</h2><p id="done-count">${done} من ${habits.length} عبادات مكتملة</p></div>
       </section>
+      ${showQada ? `<section class="card qada-card" id="qada-card"></section>` : ""}
       <section class="habits">${habits.map(h => habitCard(h, get(h.key))).join("")}</section>
       <section class="card">
         <h2>إنجازات خاصة</h2>
@@ -81,6 +84,7 @@
       const n = D.addDays(state.day, Number(b.dataset.day)); if (n > D.todayISO()) return; state.day = n; renderToday();
     }));
     view.querySelectorAll(".habit").forEach(bindHabit);
+    renderQada();
     $("#custom-form").addEventListener("submit", async e => {
       e.preventDefault(); const f = e.target;
       const entry = { entry_date: state.day, category: "custom", title: f.title.value.trim(), notes: f.notes.value.trim(), done: true };
@@ -95,6 +99,28 @@
       if (!confirm("حذف هذا الإنجاز؟ يمكنك استرجاعه من صفحة السجل.")) return;
       await Store.deleteEntry(e); toast("حُذف — يمكن استرجاعه من السجل"); renderToday();
     }));
+  }
+
+  // ---------- أيام القضاء ----------
+  function renderQada() {
+    const box = $("#qada-card"); if (!box) return;
+    const total = Math.max(0, Number(settings.qada_total || 0));
+    const todayDone = !!(state.dayEntries.find(e => e.category === "qada") || {}).done;
+    const done = state.qadaBase + (todayDone ? 1 : 0);
+    const remaining = Math.max(0, total - done);
+    const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+    box.innerHTML = `
+      <div class="qada-head"><h2>⏳ أيام القضاء</h2>
+        <label class="qada-total">عدد الأيام المطلوبة <input type="number" inputmode="numeric" min="0" max="3650" id="qada-total" value="${total || ""}" placeholder="0"></label></div>
+      ${total ? `<div class="qada-stats"><div><b>${done}</b><span>صُمت</span></div><div><b>${remaining}</b><span>متبقٍ</span></div><div><b>${total}</b><span>المطلوب</span></div></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <p class="muted">${remaining === 0 ? "ما شاء الله، أتممت قضاء جميع الأيام 🤍" : `علّم «صيام قضاء» في الأسفل في كل يوم تصومه ليُخصم تلقائياً.`}</p>
+        <button class="btn small ${todayDone ? "" : "primary"}" id="qada-today">${todayDone ? "✓ صمت قضاءً هذا اليوم (إلغاء)" : "صمت قضاءً هذا اليوم"}</button>`
+        : `<p class="muted">اكتب عدد الأيام التي عليك قضاؤها، ثم علّم كل يوم تصومه.</p>`}`;
+    const inp = $("#qada-total");
+    inp.addEventListener("change", () => { settings.qada_total = Math.max(0, Math.floor(Number(inp.value) || 0)); saveSettingsSoon(); renderQada(); });
+    const tb = $("#qada-today");
+    if (tb) tb.addEventListener("click", () => { const btn = view.querySelector('.habit[data-key="qada"] .habit-toggle'); if (btn) btn.click(); });
   }
 
   function habitCard(h, e) {
@@ -128,6 +154,7 @@
     };
     const refresh = () => {
       const e = getEntry(); const ach = isEntryAchieved(e);
+      if (h.key === "qada") renderQada();
       card.classList.toggle("done", ach);
       if (h.type === "check") { const b = card.querySelector(".habit-toggle"); b.setAttribute("aria-pressed", ach); b.querySelector(".check").textContent = ach ? "✓" : ""; }
       else card.querySelector(".bar i").style.width = Math.min(100, Math.round(Number(e.amount || 0) / (h.target || 1) * 100)) + "%";

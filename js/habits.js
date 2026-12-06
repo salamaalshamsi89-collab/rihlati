@@ -10,6 +10,7 @@ window.HABITS = [
   { key: "qiyam",    title: "قيام الليل / الوتر",      icon: "🌙", type: "check" },
   { key: "duha",     title: "صلاة الضحى",              icon: "🌤️", type: "check" },
   { key: "sadaqa",   title: "صدقة",                    icon: "💝", type: "check" },
+  { key: "qada",     title: "صيام قضاء",               icon: "⏳", type: "check" },
   { key: "fasting",  title: "صيام تطوع",               icon: "🍃", type: "check" },
   { key: "ilm",      title: "طلب العلم",               icon: "🎓", type: "count", unit: "دقيقة", target: 15 },
   { key: "family",   title: "برّ وصلة رحم",            icon: "🏡", type: "check" }

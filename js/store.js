@@ -10,7 +10,8 @@
     weekly_report_enabled: true,     // التقرير الأسبوعي كل جمعة
     weekly_report_time: "20:00",
     report_email: "",
-    hidden_habits: []
+    hidden_habits: [],
+    qada_total: 0                    // عدد أيام القضاء المطلوبة
   };
 
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :

@@ -88,6 +88,12 @@ drop policy if exists "own settings" on public.settings;
 create policy "own settings" on public.settings
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- صلاحيات صريحة (مشاريع Supabase الجديدة لا تمنحها تلقائياً)
+grant usage on schema public to authenticated;
+grant select, insert, update on public.entries to authenticated;
+grant select on public.entry_versions to authenticated;
+grant select, insert, update on public.settings to authenticated;
+
 -- لا حذف نهائي من الواجهة: الحذف ناعم عبر deleted_at
 revoke delete on public.entries from authenticated;
 revoke insert, update, delete on public.entry_versions from authenticated, anon;

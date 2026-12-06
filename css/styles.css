@@ -155,3 +155,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
 .qada-stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
 .qada-stats b { display: block; font-size: 1.5rem; color: var(--brand); }
 .qada-stats span { font-size: .8rem; color: var(--muted); }
+
+.excuse-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 14px; }
+.excuse-row.on { border-color: #e7a6b8; background: color-mix(in srgb, #e7a6b8 12%, var(--card)); }
+.habit.excused { opacity: .55; }
+.habit.excused .habit-toggle { cursor: default; }
+.pill.soft { background: #e7a6b8; color: #5a2333; }

@@ -13,6 +13,8 @@
   function closeModal() { $("#modal").hidden = true; $("#modal-body").innerHTML = ""; }
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
   const visibleHabits = () => HABITS.filter(h => !(settings.hidden_habits || []).includes(h.key));
+  const isExcusedDay = () => !!(state.dayEntries.find(e => e.category === EXCUSED_CATEGORY && !e.deleted_at) || {}).done;
+  const countedHabits = () => visibleHabits().filter(h => !(h.excusable && isExcusedDay()));
 
   // ---------- الحفظ التلقائي (طابور لكل عنصر لتجنب التكرار) ----------
   const queues = {};
@@ -49,8 +51,9 @@
     state.dayEntries = await Store.listEntries({ from: day, to: day });
     const showQada = !(settings.hidden_habits || []).includes("qada");
     state.qadaBase = showQada ? (await Store.listEntries({})).filter(e => e.category === "qada" && e.done && e.entry_date !== day).length : 0;
-    const habits = visibleHabits();
     const get = k => state.dayEntries.find(e => e.category === k);
+    const excused = isExcusedDay();
+    const habits = countedHabits();
     const done = habits.filter(h => isEntryAchieved(get(h.key))).length;
     const pct = habits.length ? Math.round(done / habits.length * 100) : 0;
     const isToday = day === D.todayISO();
@@ -64,12 +67,16 @@
         </div>
         <button class="icon-btn" data-day="-1" aria-label="اليوم السابق">‹</button>
       </section>
+      <section class="card excuse-row ${excused ? "on" : ""}">
+        <label class="switch-row"><input type="checkbox" id="excused" ${excused ? "checked" : ""}> 🌸 يوم عذر شرعي</label>
+        <small class="muted">${excused ? "لا تُحسب الصلوات والصيام في هذا اليوم" : "عند التفعيل لا تُحسب الصلوات والصيام"}</small>
+      </section>
       <section class="card progress-card">
         <div class="ring" style="--p:${pct}"><span>${pct}٪</span></div>
         <div><h2>إنجاز اليوم</h2><p id="done-count">${done} من ${habits.length} عبادات مكتملة</p></div>
       </section>
       ${showQada ? `<section class="card qada-card" id="qada-card"></section>` : ""}
-      <section class="habits">${habits.map(h => habitCard(h, get(h.key))).join("")}</section>
+      <section class="habits">${visibleHabits().map(h => excused && h.excusable ? excusedCard(h) : habitCard(h, get(h.key))).join("")}</section>
       <section class="card">
         <h2>إنجازات خاصة</h2>
         <form id="custom-form" class="custom-form">
@@ -83,7 +90,15 @@
     view.querySelectorAll("[data-day]").forEach(b => b.addEventListener("click", () => {
       const n = D.addDays(state.day, Number(b.dataset.day)); if (n > D.todayISO()) return; state.day = n; renderToday();
     }));
-    view.querySelectorAll(".habit").forEach(bindHabit);
+    view.querySelectorAll(".habit:not(.excused)").forEach(bindHabit);
+    $("#excused").addEventListener("change", async ev => {
+      let e = state.dayEntries.find(x => x.category === EXCUSED_CATEGORY);
+      if (!e) { e = { entry_date: state.day, category: EXCUSED_CATEGORY, title: "يوم عذر شرعي", done: false }; }
+      e.done = ev.target.checked;
+      setStatus("saving", "جارٍ الحفظ…");
+      try { await Store.saveEntry(e); setStatus("ok", "تم الحفظ ✓ " + D.nowHM()); renderToday(); }
+      catch (err) { setStatus("err", "تعذّر الحفظ"); toast(err.message); ev.target.checked = !ev.target.checked; }
+    });
     renderQada();
     $("#custom-form").addEventListener("submit", async e => {
       e.preventDefault(); const f = e.target;
@@ -115,12 +130,16 @@
       ${total ? `<div class="qada-stats"><div><b>${done}</b><span>صُمت</span></div><div><b>${remaining}</b><span>متبقٍ</span></div><div><b>${total}</b><span>المطلوب</span></div></div>
         <div class="bar"><i style="width:${pct}%"></i></div>
         <p class="muted">${remaining === 0 ? "ما شاء الله، أتممت قضاء جميع الأيام 🤍" : `علّم «صيام قضاء» في الأسفل في كل يوم تصومه ليُخصم تلقائياً.`}</p>
-        <button class="btn small ${todayDone ? "" : "primary"}" id="qada-today">${todayDone ? "✓ صمت قضاءً هذا اليوم (إلغاء)" : "صمت قضاءً هذا اليوم"}</button>`
+        ${isExcusedDay() ? "" : `<button class="btn small ${todayDone ? "" : "primary"}" id="qada-today">`}${isExcusedDay() ? "" : `${todayDone ? "✓ صمت قضاءً هذا اليوم (إلغاء)" : "صمت قضاءً هذا اليوم"}</button>`}`
         : `<p class="muted">اكتب عدد الأيام التي عليك قضاؤها، ثم علّم كل يوم تصومه.</p>`}`;
     const inp = $("#qada-total");
     inp.addEventListener("change", () => { settings.qada_total = Math.max(0, Math.floor(Number(inp.value) || 0)); saveSettingsSoon(); renderQada(); });
     const tb = $("#qada-today");
     if (tb) tb.addEventListener("click", () => { const btn = view.querySelector('.habit[data-key="qada"] .habit-toggle'); if (btn) btn.click(); });
+  }
+
+  function excusedCard(h) {
+    return `<article class="habit card excused" data-key="${h.key}"><div class="habit-toggle"><span class="h-ico">${h.icon}</span><span class="h-title">${esc(h.title)}</span><span class="pill soft">معفى</span></div></article>`;
   }
 
   function habitCard(h, e) {
@@ -158,7 +177,7 @@
       card.classList.toggle("done", ach);
       if (h.type === "check") { const b = card.querySelector(".habit-toggle"); b.setAttribute("aria-pressed", ach); b.querySelector(".check").textContent = ach ? "✓" : ""; }
       else card.querySelector(".bar i").style.width = Math.min(100, Math.round(Number(e.amount || 0) / (h.target || 1) * 100)) + "%";
-      const hs = visibleHabits(); const n = hs.filter(x => isEntryAchieved(state.dayEntries.find(y => y.category === x.key))).length;
+      const hs = countedHabits(); const n = hs.filter(x => isEntryAchieved(state.dayEntries.find(y => y.category === x.key))).length;
       const pct = hs.length ? Math.round(n / hs.length * 100) : 0;
       $("#done-count").textContent = `${n} من ${hs.length} عبادات مكتملة`;
       const ring = $(".ring"); ring.style.setProperty("--p", pct); ring.querySelector("span").textContent = pct + "٪";
@@ -280,7 +299,7 @@
       </section>
       <section class="card"><h2>تفصيل العبادات</h2>
         <table class="report-table"><thead><tr><th>العبادة</th><th>الأيام</th><th>المجموع</th><th class="bar-col">النسبة</th></tr></thead><tbody>
-        ${s.rows.map(r => `<tr><td>${r.habit.icon} ${esc(r.habit.title)}</td><td>${r.daysDone}/${s.days}</td><td>${r.habit.type === "count" ? `${r.total} ${esc(r.habit.unit)}` : "—"}</td><td class="bar-col"><div class="bar"><i style="width:${r.pct}%"></i></div></td></tr>`).join("")}
+        ${s.rows.map(r => `<tr><td>${r.habit.icon} ${esc(r.habit.title)}</td><td>${r.daysDone}/${r.eligible}</td><td>${r.habit.type === "count" ? `${r.total} ${esc(r.habit.unit)}` : "—"}</td><td class="bar-col"><div class="bar"><i style="width:${r.pct}%"></i></div></td></tr>`).join("")}
         </tbody></table></section>
       ${s.custom.length ? `<section class="card"><h2>الإنجازات الخاصة</h2><ul class="plain">${s.custom.map(c => `<li>✨ <b>${esc(D.short(c.entry_date))}</b>: ${esc(c.title)}${c.notes ? ` — <span class="muted">${esc(c.notes)}</span>` : ""}</li>`).join("")}</ul></section>` : ""}`;
   }
@@ -298,7 +317,7 @@
         <div><h2>التقرير الأسبوعي</h2><p>${esc(D.long(start))} — ${esc(D.long(end))}</p></div>
         <button class="icon-btn" data-w="-7" aria-label="الأسبوع السابق">‹</button>
       </section>
-      <section class="card week-strip">${s.perDay.map(d => `<div class="wday" title="${d.done} عبادات"><span>${esc(D.dayName(d.date))}</span><i style="--p:${d.pct}"></i><b>${d.pct}٪</b></div>`).join("")}</section>
+      <section class="card week-strip">${s.perDay.map(d => `<div class="wday" title="${d.done} عبادات"><span>${esc(D.dayName(d.date))}</span><i style="--p:${d.pct}"></i><b>${d.pct}٪${d.excused ? " 🌸" : ""}</b></div>`).join("")}</section>
       ${reportBody(s, "التقرير الأسبوعي", prev)}
       <section class="card">
         <p class="muted">📧 يُرسل هذا التقرير إلى بريدك في Outlook كل جمعة الساعة ${esc(settings.weekly_report_time)} بتوقيت دبي ${settings.weekly_report_enabled && !settings.alerts_paused ? "" : "(الإرسال موقوف حالياً من الإعدادات)"} — بعد إكمال ربط البريد في المرحلة 3.</p>

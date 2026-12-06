@@ -113,6 +113,7 @@
         <input type="number" inputmode="numeric" min="0" ${h.max ? `max="${h.max}"` : ""} value="${v}" aria-label="${esc(h.title)}">
         <button class="step" data-step="-1" aria-label="نقصان">−</button>
         <span class="unit">${esc(h.unit)}</span>
+        ${h.full ? `<button class="btn small full-btn" data-full="1">✓ كاملة</button>` : ""}
       </div>
       <div class="bar"><i style="width:${w}%"></i></div>
     </article>`;
@@ -142,6 +143,7 @@
       const set = val => { const e = getEntry(); let n = Math.max(0, Math.floor(Number(val) || 0)); if (h.max) n = Math.min(h.max, n); e.amount = n; e.done = n >= (h.target || 1); input.value = n; refresh(); autoSave(state.day + h.key, e); };
       card.querySelectorAll(".step").forEach(b => b.addEventListener("click", () => set(Number(input.value || 0) + Number(b.dataset.step) * (h.key === "istighfar" ? 33 : 1))));
       input.addEventListener("input", () => set(input.value));
+      const fb = card.querySelector("[data-full]"); if (fb) fb.addEventListener("click", () => set(Number(input.value) >= h.target ? 0 : h.target));
     }
   }
 

@@ -3,6 +3,7 @@ window.HABITS = [
   { key: "prayer",   title: "الصلوات الخمس في وقتها", icon: "🕌", type: "count", unit: "صلاة", target: 5, max: 5 },
   { key: "sunnah",   title: "السنن الرواتب",          icon: "🤲", type: "count", unit: "ركعة", target: 12, max: 12 },
   { key: "quran",    title: "تلاوة القرآن",            icon: "📖", type: "count", unit: "صفحة", target: 5 },
+  { key: "baqarah",  title: "قراءة سورة البقرة",       icon: "📗", type: "count", unit: "صفحة", target: 48, max: 48, full: true },
   { key: "morning",  title: "أذكار الصباح",            icon: "🌅", type: "check" },
   { key: "evening",  title: "أذكار المساء",            icon: "🌇", type: "check" },
   { key: "istighfar",title: "الاستغفار والتسبيح",      icon: "📿", type: "count", unit: "مرة", target: 100 },

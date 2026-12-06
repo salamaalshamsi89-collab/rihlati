@@ -1,5 +1,5 @@
 // Service Worker: يعمل التطبيق دون اتصال ويعرض الإشعارات، ويستقبل Web Push لاحقاً (المرحلة 4)
-const CACHE = "rihla-v3";
+const CACHE = "rihla-v4";
 const ASSETS = ["./", "index.html", "css/styles.css", "js/config.js", "js/habits.js", "js/dates.js", "js/store.js",
   "js/reports.js", "js/export.js", "js/notify.js", "js/app.js", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "manifest.webmanifest"];
 

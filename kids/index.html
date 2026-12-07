@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2a5c">
+  <meta name="description" content="أبطال رحلتي — سجّل صلواتك وقراءتك للقرآن واجمع النجوم">
+  <title>أبطال رحلتي</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/kids.css">
+</head>
+<body class="auth">
+  <div id="demo-bar" class="demo-bar" hidden></div>
+  <header class="topbar">
+    <div class="brand"><img src="icons/icon.svg" alt="" class="brand-icon">
+      <div><h1>أبطال رحلتي</h1><p id="who" class="who"></p></div></div>
+    <span id="save-status" class="save-status" aria-live="polite"></span>
+  </header>
+  <main id="view" class="view" tabindex="-1"><div class="loading">جارٍ التحميل…</div></main>
+  <nav id="tabbar" class="tabbar" aria-label="التنقل الرئيسي"></nav>
+  <div id="celebrate" class="celebrate" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/dates.js"></script>
+  <script src="js/stars.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

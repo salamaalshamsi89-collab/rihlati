@@ -10,9 +10,9 @@ window.HABITS = [
   { key: "qiyam", excusable: true,    title: "قيام الليل / الوتر",      icon: "🌙", type: "check" },
   { key: "duha", excusable: true,     title: "صلاة الضحى",              icon: "🌤️", type: "check" },
   { key: "sadaqa",   title: "صدقة",                    icon: "💝", type: "check" },
-  { key: "qada", excusable: true,     title: "صيام قضاء",               icon: "⏳", type: "check" },
+  { key: "qada", excusable: true, noCard: true,     title: "صيام قضاء",               icon: "⏳", type: "check" },
   { key: "fasting", excusable: true,  title: "صيام تطوع",               icon: "🍃", type: "check" },
-  { key: "ilm",      title: "طلب العلم",               icon: "🎓", type: "count", unit: "دقيقة", target: 15 },
+  { key: "ilm", noCard: true,      title: "طلب العلم",               icon: "🎓", type: "count", unit: "دقيقة", target: 15 },
   { key: "family",   title: "برّ وصلة رحم",            icon: "🏡", type: "check" }
 ];
 window.CUSTOM_CATEGORY = "custom";

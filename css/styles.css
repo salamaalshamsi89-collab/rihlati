@@ -161,3 +161,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
 .habit.excused { opacity: .55; }
 .habit.excused .habit-toggle { cursor: default; }
 .pill.soft { background: #e7a6b8; color: #5a2333; }
+.qada-remaining { display: flex; align-items: baseline; gap: 8px; justify-content: center; }
+.qada-remaining b { font-size: 2.4rem; color: var(--brand); line-height: 1; }
+.qada-remaining span { color: var(--muted); }

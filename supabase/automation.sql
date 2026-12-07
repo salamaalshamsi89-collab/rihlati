@@ -28,9 +28,7 @@ language sql immutable as $$
   ('qiyam','قيام الليل / الوتر','🌙','check',null,1,true),
   ('duha','صلاة الضحى','🌤️','check',null,1,true),
   ('sadaqa','صدقة','💝','check',null,1,false),
-  ('qada','صيام قضاء','⏳','check',null,1,true),
   ('fasting','صيام تطوع','🍃','check',null,1,true),
-  ('ilm','طلب العلم','🎓','count','دقيقة',15,false),
   ('family','برّ وصلة رحم','🏡','check',null,1,false)
 $$;
 

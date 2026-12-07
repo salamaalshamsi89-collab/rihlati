@@ -2,7 +2,7 @@
 (function () {
   function summarize(entries, start, end, hidden = []) {
     const days = D.eachDay(start, end);
-    const habits = HABITS.filter(h => !hidden.includes(h.key));
+    const habits = HABITS.filter(h => !h.noCard && !hidden.includes(h.key));
     const byDayCat = {};
     const excusedDays = new Set(entries.filter(e => !e.deleted_at && e.category === "excused" && e.done).map(e => e.entry_date));
     const counts = (h, d) => !(h.excusable && excusedDays.has(d));

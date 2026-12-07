@@ -12,7 +12,7 @@
   function openModal(html) { $("#modal-body").innerHTML = html; $("#modal").hidden = false; }
   function closeModal() { $("#modal").hidden = true; $("#modal-body").innerHTML = ""; }
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
-  const visibleHabits = () => HABITS.filter(h => !(settings.hidden_habits || []).includes(h.key));
+  const visibleHabits = () => HABITS.filter(h => !h.noCard && !(settings.hidden_habits || []).includes(h.key));
   const isExcusedDay = () => !!(state.dayEntries.find(e => e.category === EXCUSED_CATEGORY && !e.deleted_at) || {}).done;
   const countedHabits = () => visibleHabits().filter(h => !(h.excusable && isExcusedDay()));
 
@@ -49,7 +49,7 @@
     const day = state.day;
     view.innerHTML = `<div class="loading">جارٍ التحميل…</div>`;
     state.dayEntries = await Store.listEntries({ from: day, to: day });
-    const showQada = !(settings.hidden_habits || []).includes("qada");
+    const showQada = true;
     state.qadaBase = showQada ? (await Store.listEntries({})).filter(e => e.category === "qada" && e.done && e.entry_date !== day).length : 0;
     const get = k => state.dayEntries.find(e => e.category === k);
     const excused = isExcusedDay();
@@ -126,16 +126,21 @@
     const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
     box.innerHTML = `
       <div class="qada-head"><h2>⏳ أيام القضاء</h2>
-        <label class="qada-total">عدد الأيام المطلوبة <input type="number" inputmode="numeric" min="0" max="3650" id="qada-total" value="${total || ""}" placeholder="0"></label></div>
-      ${total ? `<div class="qada-stats"><div><b>${done}</b><span>صُمت</span></div><div><b>${remaining}</b><span>متبقٍ</span></div><div><b>${total}</b><span>المطلوب</span></div></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <p class="muted">${remaining === 0 ? "ما شاء الله، أتممت قضاء جميع الأيام 🤍" : `علّم «صيام قضاء» في الأسفل في كل يوم تصومه ليُخصم تلقائياً.`}</p>
-        ${isExcusedDay() ? "" : `<button class="btn small ${todayDone ? "" : "primary"}" id="qada-today">`}${isExcusedDay() ? "" : `${todayDone ? "✓ صمت قضاءً هذا اليوم (إلغاء)" : "صمت قضاءً هذا اليوم"}</button>`}`
-        : `<p class="muted">اكتب عدد الأيام التي عليك قضاؤها، ثم علّم كل يوم تصومه.</p>`}`;
+        <label class="qada-total">المطلوب <input type="number" inputmode="numeric" min="0" max="3650" id="qada-total" value="${total || ""}" placeholder="0"></label></div>
+      ${total ? `<div class="qada-remaining"><b>${remaining}</b><span>${remaining === 0 ? "أتممت القضاء، ما شاء الله 🤍" : "يوماً متبقياً"}</span></div>
+        ${isExcusedDay() || remaining === 0 && !todayDone ? "" : `<button class="btn small ${todayDone ? "" : "primary"}" id="qada-today">${todayDone ? "✓ صمت قضاءً هذا اليوم (إلغاء)" : "صمت قضاءً هذا اليوم"}</button>`}`
+        : `<p class="muted">اكتب عدد الأيام التي عليك قضاؤها.</p>`}`;
     const inp = $("#qada-total");
     inp.addEventListener("change", () => { settings.qada_total = Math.max(0, Math.floor(Number(inp.value) || 0)); saveSettingsSoon(); renderQada(); });
     const tb = $("#qada-today");
-    if (tb) tb.addEventListener("click", () => { const btn = view.querySelector('.habit[data-key="qada"] .habit-toggle'); if (btn) btn.click(); });
+    if (tb) tb.addEventListener("click", async () => {
+      let e = state.dayEntries.find(x => x.category === "qada");
+      if (!e) { e = { entry_date: state.day, category: "qada", title: "صيام قضاء", done: false }; state.dayEntries.push(e); }
+      e.done = !e.done; renderQada();
+      setStatus("saving", "جارٍ الحفظ…");
+      try { const saved = await Store.saveEntry(e); if (!e.id) e.id = saved.id; setStatus("ok", "تم الحفظ ✓ " + D.nowHM()); }
+      catch (err) { e.done = !e.done; renderQada(); setStatus("err", "تعذّر الحفظ"); toast(err.message); }
+    });
   }
 
   function excusedCard(h) {
@@ -411,7 +416,7 @@
 
       <section class="card">
         <h2>العبادات المعروضة</h2>
-        <div class="habit-toggles">${HABITS.map(h => `<label class="switch-row"><input type="checkbox" data-habit="${h.key}" ${(s.hidden_habits || []).includes(h.key) ? "" : "checked"}> ${h.icon} ${esc(h.title)}</label>`).join("")}</div>
+        <div class="habit-toggles">${HABITS.filter(h => !h.noCard).map(h => `<label class="switch-row"><input type="checkbox" data-habit="${h.key}" ${(s.hidden_habits || []).includes(h.key) ? "" : "checked"}> ${h.icon} ${esc(h.title)}</label>`).join("")}</div>
       </section>
 
       <section class="card">
